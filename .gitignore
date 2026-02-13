@@ -1,0 +1,18 @@
+# Ignore file for FastAPI Lab project
+__pycache__
+.codex/
+.gemini/
+temp/
+
+# I/O files
+**/dataset/**/*
+**/uploads/**/*
+**/captures/**/*
+**/histograms/**/*
+
+# keep
+!**/.gitkeep
+
+# Notes
+task*.*
+merge.md
