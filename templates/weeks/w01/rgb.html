@@ -1,0 +1,510 @@
+﻿{% extends "shared/base.html" %}
+{% block content %}
+<section class="surface-card p-6 lg:p-8">
+  <div class="flex">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Week 01</p>
+      <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">Eksplorasi Array RGB</h3>
+      <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Upload satu citra untuk melihat struktur dasar piksel: dimensi gambar, jumlah channel, dan potongan matriks tiap channel RGB.</p>
+
+      <form action="/W01/rgb" method="post" enctype="multipart/form-data" class="mt-6 grid gap-4 lg:grid-cols-[1fr,220px]">
+        {% set cached_name = cached_image_name %}
+        {% include "shared/cached_file_input.html" %}
+        <button class="rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-soft">Tampilkan Array RGB</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+{% if image_path %}
+<section class="grid gap-6 xl:grid-cols-[1.1fr,0.9fr]">
+  <article class="surface-card p-5 lg:p-6">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Preview</p>
+        <h4 class="mt-1 text-lg font-semibold text-slate-900">Citra Unggahan</h4>
+      </div>
+    </div>
+    <div class="overflow-hidden rounded-[24px] border border-slate-200 bg-slate-100">
+      <img src="{{ image_path }}" alt="Uploaded image" class="h-[320px] w-full object-contain lg:h-[420px]" />
+    </div>
+  </article>
+
+  <article class="surface-card p-5 lg:p-6">
+    <div class="flex h-full flex-col justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Metadata</p>
+        <h4 class="mt-1 text-lg font-semibold text-slate-900">Informasi Citra</h4>
+        <p class="mt-3 text-sm leading-7 text-slate-500">Stat yang penting buat eksplorasi cepat: ukuran grid dan jumlah channel yang tersedia.</p>
+      </div>
+      <div class="mt-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+        <div class="rounded-2xl bg-slate-50/90 px-4 py-4">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Lebar</p>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950">{{ stats.width }}</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50/90 px-4 py-4">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Tinggi</p>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950">{{ stats.height }}</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50/90 px-4 py-4">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Channel</p>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950">{{ stats.channels }}</p>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+{% endif %}
+
+{% if rgb_preview %}
+<section class="surface-card p-6 lg:p-8">
+  <div class="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Spreadsheet Viewer</p>
+      <h4 class="mt-1 text-xl font-bold tracking-tight text-slate-950">Tabel Nilai Channel RGB</h4>
+      <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-500">Pilih channel R, G, atau B untuk melihat seluruh matriks citra seperti spreadsheet. Warna sel mengikuti nilai intensitas channel aktif.</p>
+    </div>
+    <div class="rounded-2xl bg-slate-50 px-4 py-3">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400">Zoom</p>
+      <p class="mt-2 text-sm font-semibold text-slate-900" id="rgbZoomValue">100%</p>
+    </div>
+  </div>
+
+  <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="inline-flex w-full flex-wrap gap-2 rounded-3xl bg-slate-50 p-2 lg:w-auto" id="channelSelector">
+      <button type="button" data-channel="R" class="rgb-channel-button rounded-2xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-soft">R Channel</button>
+      <button type="button" data-channel="G" class="rgb-channel-button rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600">G Channel</button>
+      <button type="button" data-channel="B" class="rgb-channel-button rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600">B Channel</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="rgbZoomOut" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Zoom -</button>
+      <button type="button" id="rgbZoomReset" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Reset</button>
+      <button type="button" id="rgbZoomIn" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Zoom +</button>
+    </div>
+  </div>
+
+  <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500">
+    <span>Grid {{ stats.height }} x {{ stats.width }}</span>
+    <span class="hidden h-1 w-1 rounded-full bg-slate-300 sm:inline-block"></span>
+    <span>Zoom dengan <strong>ctrl + scroll</strong>, <strong>ctrl +/-</strong>, atau pinch</span>
+    <span class="hidden h-1 w-1 rounded-full bg-slate-300 sm:inline-block"></span>
+    <span>Hover sel untuk lihat detail</span>
+  </div>
+
+  <div class="overflow-hidden rounded-[28px] bg-slate-100/70 ring-1 ring-inset ring-slate-200">
+    <div id="rgbSpreadsheetViewport" class="relative h-[75vh] overflow-auto bg-[linear-gradient(180deg,#f8fafc_0%,#eef4fb_100%)]">
+      <div id="rgbSheetSurface" class="relative">
+        <canvas id="rgbSpreadsheetCanvas" class="sticky left-0 top-0 block"></canvas>
+        <div id="rgbHoverHud" class="pointer-events-none absolute left-0 top-0 z-20 hidden min-w-[148px] rounded-2xl bg-slate-950/92 px-3 py-2 text-white shadow-[0_18px_40px_-20px_rgba(15,23,42,0.8)] backdrop-blur">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-300">Pixel</p>
+          <p class="mt-1 text-sm font-semibold" id="rgbHoverHudPosition">r 0, c 0</p>
+          <p class="mt-1 text-sm text-slate-200" id="rgbHoverHudValue">R = 0</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  #rgbSheetSurface { background-image: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.25)); }
+  #rgbSpreadsheetCanvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+    z-index: 10;
+  }
+</style>
+
+<script type="application/json" id="rgbViewerData">{{ {"stats": stats, "imageName": image_name}|tojson }}</script>
+<script>
+  (() => {
+    const viewerData = JSON.parse(document.getElementById('rgbViewerData').textContent);
+    const stats = viewerData.stats;
+    const imageName = viewerData.imageName;
+    const viewport = document.getElementById('rgbSpreadsheetViewport');
+    const surface = document.getElementById('rgbSheetSurface');
+    const canvas = document.getElementById('rgbSpreadsheetCanvas');
+    const ctx = canvas.getContext('2d');
+    const zoomValue = document.getElementById('rgbZoomValue');
+    const hoverHud = document.getElementById('rgbHoverHud');
+    const hoverHudPosition = document.getElementById('rgbHoverHudPosition');
+    const hoverHudValue = document.getElementById('rgbHoverHudValue');
+    const channelButtons = [...document.querySelectorAll('.rgb-channel-button')];
+    const zoomInButton = document.getElementById('rgbZoomIn');
+    const zoomOutButton = document.getElementById('rgbZoomOut');
+    const zoomResetButton = document.getElementById('rgbZoomReset');
+
+    let activeChannel = 'R';
+    let zoom = 1;
+    let pinchDistance = null;
+    let gestureBaseZoom = 1;
+    let hoveredCell = null;
+    let rafId = null;
+    let currentTile = null;
+    let pendingTileKey = "";
+    let pendingController = null;
+    let hasInitialViewport = false;
+    const baseCellSize = 24;
+    const indexSize = 64;
+    const headerSize = 72;
+    const minZoom = 0.35;
+    const maxZoom = 3.2;
+
+    function getChannelColor(channel, value) {
+      if (channel === 'R') return `rgb(${value}, 20, 20)`;
+      if (channel === 'G') return `rgb(18, ${value}, 28)`;
+      return `rgb(24, 72, ${value})`;
+    }
+
+    function getTextColor(value) {
+      return value >= 150 ? '#0f172a' : '#f8fafc';
+    }
+
+    function currentCellSize() {
+      return Math.max(6, Math.round(baseCellSize * zoom));
+    }
+
+    function pixelValue(row, col, channel) {
+      if (!currentTile || currentTile.channel !== channel) return null;
+      const rowOffset = row - currentTile.row_start;
+      const colOffset = col - currentTile.col_start;
+      if (rowOffset < 0 || colOffset < 0 || rowOffset >= currentTile.rows || colOffset >= currentTile.cols) {
+        return null;
+      }
+      return currentTile.values[rowOffset][colOffset];
+    }
+
+    function setZoom(nextZoom) {
+      zoom = Math.min(maxZoom, Math.max(minZoom, Number(nextZoom.toFixed(2))));
+      zoomValue.textContent = `${Math.round(zoom * 100)}%`;
+      syncSurfaceSize();
+      requestRender();
+    }
+
+    function adjustZoom(delta) {
+      setZoom(zoom + delta);
+    }
+
+    function updateChannelButtons() {
+      channelButtons.forEach((button) => {
+        const isActive = button.dataset.channel === activeChannel;
+        button.classList.toggle('text-white', isActive);
+        button.classList.toggle('shadow-soft', isActive);
+        button.classList.toggle('bg-rose-500', isActive && activeChannel === 'R');
+        button.classList.toggle('bg-emerald-500', isActive && activeChannel === 'G');
+        button.classList.toggle('bg-sky-500', isActive && activeChannel === 'B');
+        button.classList.toggle('bg-white', !isActive);
+        button.classList.toggle('text-slate-600', !isActive);
+      });
+    }
+
+    function syncSurfaceSize() {
+      const cellSize = currentCellSize();
+      surface.style.width = `${indexSize + (stats.width * cellSize)}px`;
+      surface.style.height = `${headerSize + (stats.height * cellSize)}px`;
+    }
+
+    function requestRender() {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        renderViewport();
+      });
+    }
+
+    function centerViewport() {
+      const targetLeft = Math.max(0, (surface.offsetWidth / 2) - (viewport.clientWidth / 2));
+      const targetTop = Math.max(0, (surface.offsetHeight / 2) - (viewport.clientHeight / 2));
+      viewport.scrollLeft = targetLeft;
+      viewport.scrollTop = targetTop;
+    }
+
+    function buildTileSpec(cellSize) {
+      const scrollLeft = viewport.scrollLeft;
+      const scrollTop = viewport.scrollTop;
+      const gridScrollLeft = Math.max(0, scrollLeft - indexSize);
+      const gridScrollTop = Math.max(0, scrollTop - headerSize);
+      const startCol = Math.max(0, Math.floor(gridScrollLeft / cellSize));
+      const startRow = Math.max(0, Math.floor(gridScrollTop / cellSize));
+      const visibleCols = Math.ceil((Math.max(1, viewport.clientWidth) - indexSize) / cellSize) + 2;
+      const visibleRows = Math.ceil((Math.max(1, viewport.clientHeight) - headerSize) / cellSize) + 2;
+      return {
+        row_start: startRow,
+        col_start: startCol,
+        rows: Math.min(256, Math.max(1, visibleRows)),
+        cols: Math.min(256, Math.max(1, visibleCols)),
+      };
+    }
+
+    function tileCovers(row, col) {
+      if (!currentTile || currentTile.channel !== activeChannel) return false;
+      return row >= currentTile.row_start
+        && col >= currentTile.col_start
+        && row < currentTile.row_start + currentTile.rows
+        && col < currentTile.col_start + currentTile.cols;
+    }
+
+    async function ensureTile(spec) {
+      if (
+        currentTile
+        && currentTile.channel === activeChannel
+        && spec.row_start >= currentTile.row_start
+        && spec.col_start >= currentTile.col_start
+        && spec.row_start + spec.rows <= currentTile.row_start + currentTile.rows
+        && spec.col_start + spec.cols <= currentTile.col_start + currentTile.cols
+      ) {
+        return;
+      }
+
+      const key = `${activeChannel}:${spec.row_start}:${spec.col_start}:${spec.rows}:${spec.cols}`;
+      if (pendingTileKey === key) return;
+
+      pendingController?.abort();
+      pendingController = new AbortController();
+      pendingTileKey = key;
+
+      try {
+        const params = new URLSearchParams({
+          image_name: imageName,
+          channel: activeChannel,
+          row_start: String(spec.row_start),
+          col_start: String(spec.col_start),
+          rows: String(spec.rows),
+          cols: String(spec.cols),
+        });
+        const response = await fetch(`/W01/rgb-tile?${params.toString()}`, { signal: pendingController.signal });
+        if (!response.ok) return;
+        const payload = await response.json();
+        currentTile = payload;
+        requestRender();
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          hoverHudValue.textContent = 'Load gagal';
+        }
+      } finally {
+        if (pendingTileKey === key) {
+          pendingTileKey = "";
+        }
+      }
+    }
+
+    function renderViewport() {
+      const cellSize = currentCellSize();
+      const viewWidth = Math.max(1, viewport.clientWidth);
+      const viewHeight = Math.max(1, viewport.clientHeight);
+      const scrollLeft = viewport.scrollLeft;
+      const scrollTop = viewport.scrollTop;
+      const gridScrollLeft = Math.max(0, scrollLeft - indexSize);
+      const gridScrollTop = Math.max(0, scrollTop - headerSize);
+      const startCol = Math.max(0, Math.floor(gridScrollLeft / cellSize));
+      const startRow = Math.max(0, Math.floor(gridScrollTop / cellSize));
+      const visibleCols = Math.ceil((viewWidth - indexSize) / cellSize) + 2;
+      const visibleRows = Math.ceil((viewHeight - headerSize) / cellSize) + 2;
+      const endCol = Math.min(stats.width, startCol + visibleCols);
+      const endRow = Math.min(stats.height, startRow + visibleRows);
+      const offsetX = indexSize - (gridScrollLeft % cellSize);
+      const offsetY = headerSize - (gridScrollTop % cellSize);
+      ensureTile(buildTileSpec(cellSize));
+
+      canvas.width = viewWidth;
+      canvas.height = viewHeight;
+      canvas.style.width = `${viewWidth}px`;
+      canvas.style.height = `${viewHeight}px`;
+
+      ctx.clearRect(0, 0, viewWidth, viewHeight);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewWidth, headerSize);
+      ctx.fillRect(0, 0, indexSize, viewHeight);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, indexSize, headerSize);
+      ctx.strokeStyle = '#dbe4ee';
+      ctx.lineWidth = 1;
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let col = startCol; col < endCol; col += 1) {
+        const x = Math.round(offsetX + (col - startCol) * cellSize);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, 0, cellSize, headerSize);
+        ctx.strokeRect(x, 0, cellSize, headerSize);
+        ctx.fillStyle = '#475569';
+        ctx.save();
+        ctx.translate(x + (cellSize / 2), headerSize / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(String(col), 0, 0);
+        ctx.restore();
+      }
+
+      for (let row = startRow; row < endRow; row += 1) {
+        const y = Math.round(offsetY + (row - startRow) * cellSize);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, y, indexSize, cellSize);
+        ctx.strokeRect(0, y, indexSize, cellSize);
+        ctx.fillStyle = '#475569';
+        ctx.fillText(String(row), indexSize / 2, y + (cellSize / 2));
+      }
+
+      ctx.font = `${Math.max(10, Math.floor(cellSize * 0.38))}px "Plus Jakarta Sans", sans-serif`;
+
+      for (let row = startRow; row < endRow; row += 1) {
+        for (let col = startCol; col < endCol; col += 1) {
+          const value = pixelValue(row, col, activeChannel);
+          const x = Math.round(offsetX + (col - startCol) * cellSize);
+          const y = Math.round(offsetY + (row - startRow) * cellSize);
+          ctx.fillStyle = value === null ? '#e2e8f0' : getChannelColor(activeChannel, value);
+          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.strokeStyle = '#dbe4ee';
+          ctx.strokeRect(x, y, cellSize, cellSize);
+
+          if (value !== null && cellSize >= 18) {
+            ctx.fillStyle = getTextColor(value);
+            ctx.fillText(String(value), x + (cellSize / 2), y + (cellSize / 2));
+          }
+
+          if (hoveredCell && hoveredCell.row === row && hoveredCell.col === col) {
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+            ctx.lineWidth = 1;
+          }
+        }
+      }
+
+      ctx.strokeStyle = '#dbe4ee';
+      ctx.strokeRect(0, 0, indexSize, headerSize);
+    }
+
+    function setHover(row, col) {
+      if (row < 0 || col < 0 || row >= stats.height || col >= stats.width) {
+        hoveredCell = null;
+        hoverHud.classList.add('hidden');
+        requestRender();
+        return;
+      }
+      hoveredCell = { row, col };
+      hoverHud.classList.remove('hidden');
+      hoverHudPosition.textContent = `r ${row}, c ${col}`;
+      const value = pixelValue(row, col, activeChannel);
+      hoverHudValue.textContent = value === null ? `${activeChannel} = ...` : `${activeChannel} = ${value}`;
+      if (value === null) {
+        ensureTile({
+          row_start: row,
+          col_start: col,
+          rows: Math.min(64, stats.height - row),
+          cols: Math.min(64, stats.width - col),
+        });
+      }
+      requestRender();
+    }
+
+    function renderChannel(channel) {
+      activeChannel = channel;
+      currentTile = null;
+      pendingTileKey = "";
+      pendingController?.abort();
+      hoveredCell = null;
+      hoverHud.classList.add('hidden');
+      updateChannelButtons();
+      if (!hasInitialViewport) {
+        hasInitialViewport = true;
+        window.requestAnimationFrame(() => {
+          centerViewport();
+          requestRender();
+        });
+      }
+      requestRender();
+    }
+
+    channelButtons.forEach((button) => {
+      button.addEventListener('click', () => renderChannel(button.dataset.channel));
+    });
+
+    viewport.addEventListener('scroll', requestRender);
+    window.addEventListener('resize', requestRender);
+
+    canvas.addEventListener('mousemove', (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const localX = event.clientX - rect.left;
+      const localY = event.clientY - rect.top;
+      if (localX < indexSize || localY < headerSize) {
+        setHover(-1, -1);
+        return;
+      }
+      const cellSize = currentCellSize();
+      const gridX = Math.max(0, viewport.scrollLeft - indexSize) + (localX - indexSize);
+      const gridY = Math.max(0, viewport.scrollTop - headerSize) + (localY - headerSize);
+      const col = Math.floor(gridX / cellSize);
+      const row = Math.floor(gridY / cellSize);
+      const hudOffsetX = 18;
+      const hudOffsetY = 18;
+      const maxLeft = Math.max(12, surface.offsetWidth - hoverHud.offsetWidth - 12);
+      const maxTop = Math.max(12, surface.offsetHeight - hoverHud.offsetHeight - 12);
+      hoverHud.style.left = `${Math.min(maxLeft, viewport.scrollLeft + localX + hudOffsetX)}px`;
+      hoverHud.style.top = `${Math.min(maxTop, viewport.scrollTop + localY + hudOffsetY)}px`;
+      setHover(row, col);
+    });
+
+    canvas.addEventListener('mouseleave', () => setHover(-1, -1));
+
+    viewport.addEventListener('wheel', (event) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      adjustZoom(event.deltaY < 0 ? 0.1 : -0.1);
+    }, { passive: false });
+
+    window.addEventListener('keydown', (event) => {
+      if (!event.ctrlKey) return;
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        adjustZoom(0.1);
+      }
+      if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        adjustZoom(-0.1);
+      }
+      if (event.key === '0') {
+        event.preventDefault();
+        setZoom(1);
+      }
+    });
+
+    zoomInButton?.addEventListener('click', () => adjustZoom(0.1));
+    zoomOutButton?.addEventListener('click', () => adjustZoom(-0.1));
+    zoomResetButton?.addEventListener('click', () => setZoom(1));
+
+    viewport.addEventListener('gesturestart', (event) => {
+      event.preventDefault();
+      gestureBaseZoom = zoom;
+    });
+    viewport.addEventListener('gesturechange', (event) => {
+      event.preventDefault();
+      setZoom(gestureBaseZoom * event.scale);
+    });
+
+    viewport.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 2) return;
+      const [a, b] = event.touches;
+      pinchDistance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (event) => {
+      if (event.touches.length !== 2 || pinchDistance === null) return;
+      event.preventDefault();
+      const [a, b] = event.touches;
+      const nextDistance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const scaleDelta = nextDistance / pinchDistance;
+      setZoom(zoom * scaleDelta);
+      pinchDistance = nextDistance;
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', () => {
+      pinchDistance = null;
+    });
+
+    setZoom(1);
+    renderChannel(activeChannel);
+  })();
+</script>
+{% endif %}
+{% endblock %}
