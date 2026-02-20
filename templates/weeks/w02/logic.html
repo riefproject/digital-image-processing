@@ -1,0 +1,45 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<section class="surface-card p-6 lg:p-8">
+  <form action="/W02/logika" method="post" enctype="multipart/form-data" class="grid gap-4 lg:grid-cols-3">
+    {% set cached_name = cached_file1_name %}
+    {% set hidden_name = "cached_file1_name" %}
+    {% set input_name = "file1" %}
+    {% set input_class = "rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" %}
+    {% include "shared/cached_file_input.html" %}
+    {% set cached_name = cached_file2_name %}
+    {% set hidden_name = "cached_file2_name" %}
+    {% set input_name = "file2" %}
+    {% set input_class = "rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" %}
+    {% set required_if_empty = false %}
+    {% include "shared/cached_file_input.html" %}
+    {% set required_if_empty = true %}
+    {% set hidden_name = "cached_image_name" %}
+    {% set input_name = "file" %}
+    {% set input_class = "" %}
+    <select name="operation" class="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm">
+      <option value="not" {% if selected_operation == 'not' %}selected{% endif %}>NOT</option>
+      <option value="and" {% if selected_operation == 'and' %}selected{% endif %}>AND</option>
+      <option value="xor" {% if selected_operation == 'xor' %}selected{% endif %}>XOR</option>
+    </select>
+    <button class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white lg:col-span-3">Proses Logika</button>
+  </form>
+</section>
+
+{% if result_path %}
+<section class="mt-6 grid gap-6 xl:grid-cols-2">
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Citra Asli</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ original_path }}" alt="Original" class="w-full object-cover" />
+    </div>
+  </div>
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Hasil {{ operation|upper }}</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ result_path }}" alt="Result" class="w-full object-cover" />
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

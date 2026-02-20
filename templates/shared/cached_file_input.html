@@ -1,0 +1,38 @@
+{% set file_input_id = (hidden_name|default('cached_image_name') ~ '-' ~ input_name|default('file'))|replace('_', '-') %}
+<div class="cached-file-input min-w-0{% if wrapper_class %} {{ wrapper_class }}{% endif %}">
+  <input type="hidden" name="{{ hidden_name|default('cached_image_name') }}" value="{{ cached_name or '' }}" />
+  <input
+    id="{{ file_input_id }}"
+    type="file"
+    name="{{ input_name|default('file') }}"
+    accept="{{ accept|default('image/*') }}"
+    class="sr-only"
+    {% if not cached_name and required_if_empty|default(true) %}required{% endif %}
+  />
+  <label for="{{ file_input_id }}" class="flex min-h-[3.25rem] w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 transition hover:border-slate-300 hover:bg-slate-50">
+    <span class="inline-flex shrink-0 items-center rounded-xl bg-slate-950 px-3 py-2 text-sm font-semibold text-white">
+      {{ cached_caption|default('Coba gambar lainnya') if cached_name else idle_caption|default('Pilih gambar') }}
+    </span>
+    <span class="cached-file-input-text flex-1 min-w-0 truncate text-sm text-slate-500" data-default-text="{% if cached_name %}Memakai cache saat ini{% else %}Belum ada file dipilih{% endif %}">
+      {% if cached_name %}Memakai cache saat ini{% else %}Belum ada file dipilih{% endif %}
+    </span>
+  </label>
+</div>
+<script>
+  (() => {
+    const blocks = document.querySelectorAll('.cached-file-input');
+    blocks.forEach((block) => {
+      if (block.dataset.bound === 'true') return;
+      block.dataset.bound = 'true';
+      const input = block.querySelector('input[type="file"]');
+      const text = block.querySelector('.cached-file-input-text');
+      if (!input || !text) return;
+      const defaultText = text.dataset.defaultText || 'Belum ada file dipilih';
+      const syncText = () => {
+        text.textContent = input.files?.length ? input.files[0].name : defaultText;
+      };
+      input.addEventListener('change', syncText);
+      syncText();
+    });
+  })();
+</script>

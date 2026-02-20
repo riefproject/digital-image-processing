@@ -1,0 +1,82 @@
+﻿{% extends "shared/base.html" %}
+{% block content %}
+<section class="surface-card p-6 lg:p-8">
+  <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Week 02</p>
+      <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">Operasi Aritmatika Piksel</h3>
+      <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Uji perubahan intensitas piksel dengan operasi tambah, kurang, max, min, atau inverse dalam satu workflow yang sederhana dan bersih.</p>
+    </div>
+  </div>
+
+  <form action="/W02/aritmatika" method="post" enctype="multipart/form-data" class="grid gap-4 xl:grid-cols-[1.4fr,0.9fr,0.7fr] xl:items-stretch">
+    {% set cached_name = original_name %}
+    {% set wrapper_class = "flex h-full flex-col gap-2" %}
+    {% set input_class = "h-full min-h-[3.25rem]" %}
+    {% include "shared/cached_file_input.html" %}
+    <select name="operation" id="operationSelect">
+      <option value="add" {% if selected_operation == 'add' %}selected{% endif %}>Tambah</option>
+      <option value="subtract" {% if selected_operation == 'subtract' %}selected{% endif %}>Kurang</option>
+      <option value="max" {% if selected_operation == 'max' %}selected{% endif %}>Max</option>
+      <option value="min" {% if selected_operation == 'min' %}selected{% endif %}>Min</option>
+      <option value="inverse" {% if selected_operation == 'inverse' %}selected{% endif %}>Inverse</option>
+    </select>
+    <input type="number" id="valueInput" name="value" min="0" max="255" value="{{ value|default(50) }}" placeholder="Nilai" />
+    <button class="rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-soft xl:col-span-3">Proses Citra</button>
+  </form>
+</section>
+
+{% if result_path %}
+<section class="grid gap-6 xl:grid-cols-2">
+  <article class="surface-card p-5 lg:p-6">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Input</p>
+        <h4 class="mt-1 text-lg font-semibold text-slate-900">Citra Asli</h4>
+      </div>
+      <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Original</span>
+    </div>
+    <div class="overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ original_path }}" alt="Original" class="w-full object-cover" />
+    </div>
+  </article>
+
+  <article class="surface-card p-5 lg:p-6">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Output</p>
+        <h4 class="mt-1 text-lg font-semibold text-slate-900">Hasil {{ operation|capitalize }}</h4>
+      </div>
+      <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">{% if operation != 'inverse' %}{{ value }}{% else %}Auto{% endif %}</span>
+    </div>
+    <div class="overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ result_path }}" alt="Result" class="w-full object-cover" />
+    </div>
+  </article>
+</section>
+{% endif %}
+
+<script>
+  (() => {
+    const operationSelect = document.getElementById('operationSelect');
+    const valueInput = document.getElementById('valueInput');
+
+    function syncValueInputState() {
+      const isInverse = operationSelect?.value === 'inverse';
+      valueInput.disabled = isInverse;
+      valueInput.classList.toggle('cursor-not-allowed', isInverse);
+      valueInput.classList.toggle('border-slate-200', isInverse);
+      valueInput.classList.toggle('bg-slate-100', isInverse);
+      valueInput.classList.toggle('text-slate-400', isInverse);
+      valueInput.classList.toggle('opacity-70', isInverse);
+      valueInput.classList.toggle('shadow-none', isInverse);
+      valueInput.classList.toggle('bg-white', !isInverse);
+      valueInput.classList.toggle('text-slate-900', !isInverse);
+      valueInput.classList.toggle('opacity-100', !isInverse);
+    }
+
+    operationSelect?.addEventListener('change', syncValueInputState);
+    syncValueInputState();
+  })();
+</script>
+{% endblock %}
