@@ -1,0 +1,41 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<section class="surface-card p-6 lg:p-8">
+  <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Week 03</p>
+      <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">Low / High / Band Pass</h3>
+      <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Bandingkan efek peredaman dan penonjolan frekuensi untuk memahami bagian citra mana yang dipertahankan atau ditekan oleh tiap filter.</p>
+    </div>
+  </div>
+  <form action="/W03/filter" method="post" enctype="multipart/form-data" class="grid gap-4 lg:grid-cols-3">
+    {% set cached_name = cached_image_name %}
+    {% set wrapper_class = "lg:col-span-2" %}
+    {% set input_class = "rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" %}
+    {% include "shared/cached_file_input.html" %}
+    <select name="filter_type" class="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm">
+      <option value="low" {% if filter_type == 'low' %}selected{% endif %}>Low Pass</option>
+      <option value="high" {% if filter_type == 'high' %}selected{% endif %}>High Pass</option>
+      <option value="band" {% if filter_type == 'band' %}selected{% endif %}>Band Pass</option>
+    </select>
+    <button class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white lg:col-span-3">Terapkan Filter</button>
+  </form>
+</section>
+
+{% if result_path %}
+<section class="mt-6 grid gap-6 xl:grid-cols-2">
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Input</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ original_path }}" alt="Original" class="w-full object-cover" />
+    </div>
+  </div>
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Output {{ filter_type }}</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ result_path }}" alt="Result" class="w-full object-cover" />
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

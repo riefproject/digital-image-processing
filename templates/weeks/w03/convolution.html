@@ -1,0 +1,41 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<section class="surface-card p-6 lg:p-8">
+  <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Week 03</p>
+      <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">Konvolusi Kernel</h3>
+      <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Terapkan kernel average, sharpen, atau edge detection untuk melihat bagaimana pola tetangga piksel memengaruhi hasil akhir citra.</p>
+    </div>
+  </div>
+  <form action="/W03/konvolusi" method="post" enctype="multipart/form-data" class="grid gap-4 lg:grid-cols-3">
+    {% set cached_name = cached_image_name %}
+    {% set wrapper_class = "lg:col-span-2" %}
+    {% set input_class = "rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" %}
+    {% include "shared/cached_file_input.html" %}
+    <select name="kernel_type" class="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm">
+      <option value="average" {% if kernel_type == 'average' %}selected{% endif %}>Average</option>
+      <option value="sharpen" {% if kernel_type == 'sharpen' %}selected{% endif %}>Sharpen</option>
+      <option value="edge" {% if kernel_type == 'edge' %}selected{% endif %}>Edge</option>
+    </select>
+    <button class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white lg:col-span-3">Terapkan Konvolusi</button>
+  </form>
+</section>
+
+{% if result_path %}
+<section class="mt-6 grid gap-6 xl:grid-cols-2">
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Citra Asli</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ original_path }}" alt="Original" class="w-full object-cover" />
+    </div>
+  </div>
+  <div class="surface-card p-6">
+    <p class="text-sm font-semibold text-slate-500">Kernel {{ kernel_type }}</p>
+    <div class="mt-4 overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+      <img src="{{ result_path }}" alt="Result" class="w-full object-cover" />
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
