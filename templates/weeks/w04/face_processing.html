@@ -1,0 +1,33 @@
+{% extends "shared/base.html" %}
+{% block content %}
+<section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+  <form action="/W04/pengolahan-wajah" method="post" enctype="multipart/form-data" class="grid gap-4 lg:grid-cols-2">
+    <input type="text" name="person_name" placeholder="Nama folder output" value="{{ person_name|default('umum') }}" class="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" />
+    {% set cached_name = cached_image_name %}
+    {% set input_class = "rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm" %}
+    {% include "shared/cached_file_input.html" %}
+    <button class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white lg:col-span-2">Proses Citra</button>
+  </form>
+</section>
+
+{% if sharpened_path %}
+<section class="mt-6 grid gap-6 xl:grid-cols-2 2xl:grid-cols-4">
+  <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <p class="text-sm font-semibold text-slate-500">Original</p>
+    <img src="{{ original_path }}" alt="Original" class="mt-4 w-full rounded-2xl border border-slate-200 object-cover" />
+  </div>
+  <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <p class="text-sm font-semibold text-slate-500">Salt & Pepper</p>
+    <img src="{{ noisy_path }}" alt="Noisy" class="mt-4 w-full rounded-2xl border border-slate-200 object-cover" />
+  </div>
+  <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <p class="text-sm font-semibold text-slate-500">Denoised</p>
+    <img src="{{ denoised_path }}" alt="Denoised" class="mt-4 w-full rounded-2xl border border-slate-200 object-cover" />
+  </div>
+  <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <p class="text-sm font-semibold text-slate-500">Sharpened</p>
+    <img src="{{ sharpened_path }}" alt="Sharpened" class="mt-4 w-full rounded-2xl border border-slate-200 object-cover" />
+  </div>
+</section>
+{% endif %}
+{% endblock %}

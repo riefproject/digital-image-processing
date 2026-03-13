@@ -1,0 +1,175 @@
+﻿{% extends "shared/base.html" %}
+{% block content %}
+<div class="space-y-6">
+  <section class="surface-card p-6 lg:p-8">
+    <div class="mb-6 space-y-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Week 04</p>
+        <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">Capture Dataset Wajah</h3>
+        <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-500">Isi nama, ambil frame dari webcam atau upload gambar manual, lalu simpan hasil deteksi wajah ke dataset tanpa workflow yang bertele-tele.</p>
+      </div>
+    </div>
+
+    {% if success_message %}
+    <div class="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ success_message }}</div>
+    {% endif %}
+    {% if error_message %}
+    <div class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error_message }}</div>
+    {% endif %}
+
+    <form action="/W04/dataset-wajah" method="post" enctype="multipart/form-data" class="space-y-5">
+      <input type="text" name="person_name" placeholder="Nama orang" required />
+      <input type="hidden" name="image_data" id="imageData" />
+
+      <div class="grid gap-5 xl:grid-cols-2">
+        <div class="min-w-0 rounded-[28px] bg-slate-50/90 p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Webcam</p>
+              <h4 class="mt-1 text-base font-semibold text-slate-900">Live Preview</h4>
+            </div>
+          </div>
+          <div class="overflow-hidden rounded-[24px] bg-white ring-1 ring-inset ring-slate-200">
+            <video id="camera" autoplay playsinline class="aspect-video w-full bg-slate-100 object-cover"></video>
+          </div>
+          <button type="button" id="captureButton" class="mt-4 w-full rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200">Ambil Frame Webcam</button>
+        </div>
+
+        <div class="min-w-0 rounded-[28px] bg-slate-50/90 p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Preview</p>
+              <h4 class="mt-1 text-base font-semibold text-slate-900">Frame Tersimpan</h4>
+            </div>
+          </div>
+          <canvas id="snapshot" class="hidden"></canvas>
+          <div class="overflow-hidden rounded-[24px] bg-white ring-1 ring-inset ring-slate-200">
+            <div class="relative aspect-video w-full bg-slate-100">
+              <img id="previewImage" alt="" class="hidden h-full w-full object-cover" />
+              <div id="previewPlaceholder" class="absolute inset-0 flex items-center justify-center px-6 text-center text-sm leading-6 text-slate-500">
+                Preview frame akan muncul di sini setelah ambil foto dari webcam atau memilih file manual.
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 space-y-4">
+            <p class="text-sm leading-6 text-slate-500">Jika webcam tidak tersedia, unggah gambar manual di bawah ini.</p>
+          {% set cached_name = cached_upload_name %}
+          {% set hidden_name = "cached_upload_name" %}
+          {% set input_name = "upload_file" %}
+          {% set wrapper_class = "" %}
+          {% set cached_caption = "Upload ulang atau coba gambar lainnya" %}
+          {% set required_if_empty = false %}
+          {% include "shared/cached_file_input.html" %}
+          {% set required_if_empty = true %}
+          {% set hidden_name = "cached_image_name" %}
+          {% set input_name = "file" %}
+          {% set wrapper_class = "" %}
+          </div>
+        </div>
+      </div>
+
+      <button class="w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-soft">Deteksi dan Simpan Wajah</button>
+    </form>
+  </section>
+
+  <section class="grid gap-6{% if preview_path %} xl:grid-cols-[0.92fr,1.08fr]{% endif %}">
+    <article class="surface-card p-5 lg:p-6">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Dataset</p>
+          <h4 class="mt-1 text-lg font-semibold text-slate-900">Ringkasan Orang Tersimpan</h4>
+        </div>
+        <p class="text-sm text-slate-500">{{ people|length }} orang terdaftar</p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% for person in people %}
+        <div class="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+          <span class="font-medium text-slate-700">{{ person.name }}</span>
+          <span class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ person.count }} file</span>
+        </div>
+        {% else %}
+        <p class="text-sm leading-6 text-slate-500">Belum ada dataset wajah yang tersimpan.</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    {% if preview_path %}
+    <article class="surface-card p-5 lg:p-6">
+      <div class="mb-4">
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Result</p>
+        <h4 class="mt-1 text-lg font-semibold text-slate-900">Hasil Deteksi</h4>
+      </div>
+      <div class="overflow-hidden rounded-[24px] bg-slate-100/80 ring-1 ring-inset ring-slate-200">
+        <img src="{{ preview_path }}" alt="Detection preview" class="w-full object-cover" />
+      </div>
+      <div class="mt-4 space-y-2 text-sm text-slate-600">
+        <p>Tersimpan di: <code class="rounded-lg bg-slate-100 px-2 py-1 text-slate-700">{{ saved_face_path }}</code></p>
+        <p>Total gambar untuk orang ini: <strong>{{ total_images }}</strong></p>
+      </div>
+    </article>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  const video = document.getElementById("camera");
+  const canvas = document.getElementById("snapshot");
+  const imageDataField = document.getElementById("imageData");
+  const previewImage = document.getElementById("previewImage");
+  const captureButton = document.getElementById("captureButton");
+  const previewPlaceholder = document.getElementById("previewPlaceholder");
+  const uploadInput = document.querySelector('input[name="upload_file"]');
+
+  const showPreview = (src) => {
+    if (!src) {
+      previewImage.removeAttribute("src");
+      previewImage.classList.add("hidden");
+      previewPlaceholder.classList.remove("hidden");
+      return;
+    }
+    previewImage.src = src;
+    previewImage.classList.remove("hidden");
+    previewPlaceholder.classList.add("hidden");
+  };
+
+  showPreview("");
+
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
+      video.srcObject = stream;
+    }).catch(() => {
+      captureButton.disabled = true;
+      captureButton.textContent = "Webcam tidak tersedia";
+    });
+  } else {
+    captureButton.disabled = true;
+    captureButton.textContent = "Browser tidak mendukung webcam";
+  }
+
+  captureButton.addEventListener("click", () => {
+    const width = video.videoWidth || 640;
+    const height = video.videoHeight || 480;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL("image/png");
+    imageDataField.value = dataUrl;
+    showPreview(dataUrl);
+  });
+
+  if (uploadInput) {
+    uploadInput.addEventListener("change", () => {
+      const file = uploadInput.files?.[0];
+      imageDataField.value = "";
+      if (!file) {
+        showPreview("");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => showPreview(event.target?.result || "");
+      reader.readAsDataURL(file);
+    });
+  }
+</script>
+{% endblock %}
